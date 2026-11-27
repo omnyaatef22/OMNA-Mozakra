@@ -1,0 +1,567 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mozakra · AI Study Coach</title>
+<meta name="description" content="Drop a lecture PDF, get a study pack and a daily quiz for every student that adapts to what each one keeps forgetting. An n8n automation by OMNA.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Readex+Pro:wght@300;400;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='31' fill='%23FAF7F0'/%3E%3Cpath d='M12 24C20 21 27 22 32 26C37 22 44 21 52 24V46C44 43 37 44 32 48C27 44 20 43 12 46Z' fill='%231F1C52'/%3E%3C/svg%3E">
+<style>
+:root{--ink:#1F1C52;--ink2:#2A2770;--ink3:#35317E;--line:#47439A;--paper:#FAF7F0;--paper2:#F1ECE0;--text:#D4D2F0;--muted:#9C99D0;--yellow:#FFD84D;--mint:#7EF0C8;--pink:#FF8FA3;--lav:#B9B2FF;--violet:#6C5CE7;--dark:#24224A;--r:22px}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:'Readex Pro',system-ui,sans-serif;background:var(--ink);color:var(--text);line-height:1.55;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(900px 600px at 85% -10%,rgba(108,92,231,.35),transparent 60%),radial-gradient(700px 500px at -10% 30%,rgba(126,240,200,.08),transparent 60%);z-index:0}
+a{color:inherit}
+.wrap{max-width:1180px;margin:0 auto;padding:0 24px;position:relative;z-index:1}
+.hand{font-family:Caveat,cursive}
+.mono{font-family:'JetBrains Mono',monospace}
+.hl{background:linear-gradient(transparent 55%,rgba(255,216,77,.85) 55%);padding:0 .1em}
+.hl-mint{background:linear-gradient(transparent 55%,rgba(126,240,200,.75) 55%)}
+.hl-pink{background:linear-gradient(transparent 55%,rgba(255,143,163,.7) 55%)}
+/* nav */
+nav{position:sticky;top:0;z-index:50;backdrop-filter:blur(10px);background:rgba(31,28,82,.78);border-bottom:1px solid rgba(255,255,255,.06)}
+nav .wrap{display:flex;align-items:center;gap:18px;height:64px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;color:#FFFDF6;text-decoration:none;font-size:19px}
+.brand small{font-family:Caveat;color:var(--yellow);font-size:22px;font-weight:700}
+nav .links{display:flex;gap:18px;margin-left:auto;font-size:14px}
+nav .links a{text-decoration:none;color:var(--muted)} nav .links a:hover{color:#fff}
+.status{display:inline-flex;align-items:center;gap:8px;font-size:13px;padding:6px 12px;border-radius:999px;background:var(--ink3);border:1px solid var(--line);white-space:nowrap}
+.status i{width:9px;height:9px;border-radius:50%;background:var(--muted);display:inline-block}
+.status.live i{background:var(--mint);box-shadow:0 0 0 0 rgba(126,240,200,.7);animation:pulse 1.6s infinite}
+.status.demo i{background:var(--yellow)}
+@keyframes pulse{70%{box-shadow:0 0 0 9px rgba(126,240,200,0)}100%{box-shadow:0 0 0 0 rgba(126,240,200,0)}}
+/* hero */
+.hero{padding:70px 0 40px;display:grid;grid-template-columns:1.05fr .95fr;gap:40px;align-items:center}
+.kicker{font-size:13px;font-weight:600;letter-spacing:.22em;text-transform:uppercase;color:var(--yellow)}
+.kicker b{color:var(--mint);font-weight:600}
+h1{font-size:clamp(52px,7vw,92px);line-height:.95;color:#FFFDF6;font-weight:700;margin:14px 0 10px;letter-spacing:-1.5px}
+h1 .ar{font-size:.78em;color:var(--yellow);margin-left:12px}
+.lead{font-size:20px;max-width:560px;color:#E3E1F7}
+.lead b{color:#FFFDF6}
+.cta{display:flex;gap:12px;margin-top:26px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:10px;padding:13px 20px;border-radius:14px;font-weight:600;font-size:15px;text-decoration:none;border:0;cursor:pointer;font-family:inherit;transition:transform .15s,box-shadow .15s}
+.btn:hover{transform:translateY(-2px)}
+.btn.y{background:var(--yellow);color:var(--ink);box-shadow:0 8px 0 #C9A32C}
+.btn.y:active{transform:translateY(4px);box-shadow:0 3px 0 #C9A32C}
+.btn.o{background:transparent;color:#FFFDF6;border:1.5px solid var(--line)}
+.btn.m{background:var(--mint);color:var(--ink);box-shadow:0 8px 0 #4FBE97}
+.btn[disabled]{opacity:.5;cursor:not-allowed;transform:none}
+.scribble{font-family:Caveat;font-size:26px;color:var(--mint);margin-top:22px;transform:rotate(-2deg);display:inline-block}
+/* notebook + flashcards */
+.desk{position:relative;height:520px;overflow:hidden;padding:10px}
+.notebook{position:absolute;inset:20px 30px 30px 10px;background:var(--paper);border-radius:10px 18px 18px 10px;box-shadow:0 30px 60px rgba(0,0,0,.45),inset 18px 0 0 #E9E2D2;transform:rotate(-3deg);overflow:hidden;
+ background-image:linear-gradient(90deg,transparent 58px,rgba(255,120,140,.55) 58px,rgba(255,120,140,.55) 60px,transparent 60px),repeating-linear-gradient(transparent 0 31px,rgba(108,92,231,.18) 31px 32px)}
+.notebook .holes{position:absolute;left:14px;top:30px;bottom:30px;display:flex;flex-direction:column;justify-content:space-around}
+.notebook .holes i{width:14px;height:14px;border-radius:50%;background:var(--ink);box-shadow:inset 0 2px 3px rgba(0,0,0,.5)}
+.page{position:absolute;left:78px;right:26px;top:26px;color:var(--dark);font-family:Caveat;font-size:27px;line-height:32px}
+.page h3{font-size:36px;color:var(--ink);margin-bottom:0}
+.page .t{min-height:32px}
+.page .done{color:#17A57A}
+.fc-stack{position:absolute;right:16px;bottom:10px;width:290px;height:200px;perspective:1200px}
+.fc{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .8s cubic-bezier(.2,.8,.2,1);cursor:pointer}
+.fc.flip{transform:rotateY(180deg)}
+.fc .face{position:absolute;inset:0;backface-visibility:hidden;border-radius:18px;padding:20px;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 20px 40px rgba(0,0,0,.35)}
+.fc .front{background:var(--yellow);color:var(--ink)}
+.fc .back{background:var(--mint);color:var(--ink);transform:rotateY(180deg)}
+.fc .tag{font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;opacity:.7}
+.fc p{font-size:17px;font-weight:600;line-height:1.35}
+.fc .hint{font-family:Caveat;font-size:20px;opacity:.75}
+.fc.s2{transform:rotate(7deg) translate(14px,-12px);z-index:-1}.fc.s2 .front{background:var(--pink)}
+.fc.s3{transform:rotate(-6deg) translate(-16px,-18px);z-index:-2}.fc.s3 .front{background:var(--lav)}
+.sticky{position:absolute;left:4px;bottom:34px;background:var(--pink);color:var(--ink);font-family:Caveat;font-size:22px;padding:12px 14px;width:170px;transform:rotate(-7deg);box-shadow:0 12px 24px rgba(0,0,0,.3);z-index:3;line-height:1.1}
+/* ticker */
+.ticker{border-top:1px solid rgba(255,255,255,.06);border-bottom:1px solid rgba(255,255,255,.06);overflow:hidden;white-space:nowrap;padding:14px 0;margin:10px 0 0;position:relative;z-index:1}
+.ticker .row{display:inline-block;animation:tick 70s linear infinite}
+.ticker span{margin:0 26px;color:var(--muted);font-size:15px}.ticker span b{color:var(--yellow);font-weight:600;margin-right:8px}
+@keyframes tick{to{transform:translateX(-50%)}}
+/* sections */
+section{padding:90px 0 20px;position:relative;z-index:1}
+.sh{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;margin-bottom:28px;flex-wrap:wrap}
+.num{font-family:Caveat;font-size:30px;color:var(--yellow);font-weight:700}
+h2{font-size:clamp(32px,4.2vw,50px);color:#FFFDF6;line-height:1.05;letter-spacing:-.5px}
+.sub{max-width:600px;color:var(--text);font-size:17px;margin-top:8px}
+.card{background:var(--ink2);border:1px solid var(--line);border-radius:var(--r);padding:24px}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;letter-spacing:.06em;padding:5px 11px;border-radius:999px;background:var(--ink3);color:var(--text)}
+.pill.live{background:rgba(126,240,200,.15);color:var(--mint)}.pill.demo{background:rgba(255,216,77,.13);color:var(--yellow)}
+/* 1: drop */
+.drop-grid{display:grid;grid-template-columns:.9fr 1.1fr;gap:24px}
+.folder{position:relative;border:2px dashed var(--line);border-radius:var(--r);padding:28px;text-align:center;transition:.2s;background:rgba(53,49,126,.4)}
+.folder.over{border-color:var(--yellow);background:rgba(255,216,77,.08)}
+.folder .ico{font-size:58px;line-height:1}
+.folder h3{color:#FFFDF6;font-size:22px;margin:8px 0 4px}
+.folder p{font-size:14px;color:var(--muted)}
+.pdf{display:flex;align-items:center;gap:14px;background:var(--paper);color:var(--dark);border-radius:14px;padding:14px 16px;margin:18px auto 0;max-width:340px;cursor:grab;text-align:left;box-shadow:0 10px 0 rgba(0,0,0,.25);transition:transform .2s}
+.pdf:hover{transform:rotate(-2deg) scale(1.03)}
+.pdf .badge{background:#E5484D;color:#fff;font-weight:700;font-size:12px;border-radius:6px;padding:8px 6px}
+.pdf b{display:block;font-size:15px}.pdf small{color:#6B6890}
+.or{font-family:Caveat;font-size:22px;color:var(--muted);margin:14px 0 8px}
+.pipe{display:flex;flex-direction:column;gap:10px}
+.station{display:grid;grid-template-columns:46px 1fr auto;gap:14px;align-items:center;padding:12px 16px;border-radius:16px;background:var(--ink2);border:1px solid var(--line);transition:.35s;opacity:.55}
+.station .si{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;font-size:22px;background:var(--ink3)}
+.station h4{color:#FFFDF6;font-size:16px}.station p{font-size:13px;color:var(--muted)}
+.station .st{font-size:12px;font-weight:600;color:var(--muted)}
+.station.run{opacity:1;border-color:var(--yellow);box-shadow:0 0 0 4px rgba(255,216,77,.12)}
+.station.run .st{color:var(--yellow)}
+.station.ok{opacity:1}.station.ok .st{color:var(--mint)}
+.station.bad{opacity:1;border-color:var(--pink)}.station.bad .st{color:var(--pink)}
+.pack{margin-top:26px;display:none}
+.pack.show{display:block;animation:rise .6s both}
+@keyframes rise{from{opacity:0;transform:translateY(20px)}}
+.sheet{background:var(--paper);color:var(--dark);border-radius:16px;padding:30px 34px 30px 84px;position:relative;box-shadow:0 30px 60px rgba(0,0,0,.4);
+ background-image:linear-gradient(90deg,transparent 58px,rgba(255,120,140,.55) 58px,rgba(255,120,140,.55) 60px,transparent 60px),repeating-linear-gradient(transparent 0 31px,rgba(108,92,231,.14) 31px 32px);background-position:0 18px}
+.sheet h3{font-family:Caveat;font-size:40px;color:var(--ink);line-height:1}
+.sheet .meta{font-size:13px;color:#6B6890;margin:6px 0 14px}
+.sheet ul{list-style:none}
+.sheet li{font-size:15.5px;line-height:32px}
+.sheet li::before{content:"✎ ";color:var(--violet)}
+.terms{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px;margin-top:22px}
+.term{background:var(--yellow);color:var(--ink);padding:14px;border-radius:4px;box-shadow:0 10px 18px rgba(0,0,0,.25);font-size:13.5px;line-height:1.4}
+.term:nth-child(3n+2){background:var(--mint);transform:rotate(1.5deg)}.term:nth-child(3n){background:var(--lav);transform:rotate(-1.5deg)}.term:nth-child(3n+1){transform:rotate(-1deg)}
+.term b{display:block;font-family:Caveat;font-size:23px;line-height:1.05;margin-bottom:4px}
+.verdict{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+/* 2: quiz */
+.quiz-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:24px;align-items:start}
+.qcard{background:var(--paper);color:var(--dark);border-radius:22px;padding:26px;position:relative;box-shadow:0 14px 0 var(--ink3),0 14px 0 1px var(--line),0 26px 50px rgba(0,0,0,.35);min-height:360px}
+.qcard .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.dots{display:flex;gap:6px}.dots i{width:28px;height:6px;border-radius:4px;background:#E2DCF0}.dots i.on{background:var(--violet)}.dots i.r{background:#17A57A}.dots i.w{background:#E5484D}
+.qcard .topic{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--violet)}
+.qcard h3{font-size:21px;line-height:1.35;color:var(--ink);margin:6px 0 16px}
+.opt{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;background:#fff;border:2px solid #E8E2F2;border-radius:14px;padding:12px 14px;margin-bottom:10px;font:inherit;font-size:15px;color:var(--dark);cursor:pointer;transition:.15s}
+.opt:hover{border-color:var(--violet);transform:translateX(3px)}
+.opt b{flex:none;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:var(--paper2);color:var(--ink)}
+.opt.pick{border-color:var(--violet);background:#F1EEFF}.opt.pick b{background:var(--violet);color:#fff}
+.opt.right{border-color:#17A57A;background:#E4FAF1}.opt.right b{background:#17A57A;color:#fff}
+.opt.wrong{border-color:#E5484D;background:#FFECEE}.opt.wrong b{background:#E5484D;color:#fff}
+.explain{font-size:14px;background:#F1EEFF;border-left:4px solid var(--violet);padding:10px 12px;border-radius:8px;margin-top:6px;display:none}
+.explain.show{display:block}
+.qnav{display:flex;justify-content:space-between;align-items:center;margin-top:12px}
+.email{background:var(--ink2);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.email .bar{display:flex;gap:6px;padding:12px 14px;background:var(--ink3)}.email .bar i{width:11px;height:11px;border-radius:50%;background:#FF8FA3}.email .bar i:nth-child(2){background:var(--yellow)}.email .bar i:nth-child(3){background:var(--mint)}
+.email .body{padding:18px 20px;font-size:14.5px}
+.email .from{font-size:12.5px;color:var(--muted)}
+.email h4{color:#FFFDF6;font-size:17px;margin:4px 0 10px}
+.boxes{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:16px}
+.box{border-radius:16px;padding:10px 8px 12px;text-align:center;color:var(--ink);min-height:150px;position:relative}
+.box .bn{font-size:28px;font-weight:700;line-height:1}.box .bd{font-size:12px;font-weight:600}
+.box .chips{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin-top:8px}
+.chip{font-size:10.5px;font-weight:700;background:rgba(31,28,82,.85);color:#fff;border-radius:6px;padding:3px 5px;transition:transform .5s}
+.chip.new{animation:pop .7s both}
+@keyframes pop{0%{transform:scale(0) rotate(-20deg)}70%{transform:scale(1.25)}100%{transform:scale(1)}}
+.b1{background:var(--pink)}.b2{background:var(--yellow)}.b3{background:var(--mint)}.b4{background:var(--lav)}
+.result{font-family:Caveat;font-size:44px;color:var(--yellow);line-height:1}
+/* 3: memory machine */
+.mm{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.ctrl{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin:14px 0}
+.ctrl label{font-size:14px;color:var(--muted)}
+input[type=range]{accent-color:var(--yellow);width:180px}
+.big{font-size:42px;font-weight:700;color:#FFFDF6;line-height:1}
+.cal{display:grid;grid-template-columns:repeat(15,1fr);gap:5px;margin-top:14px}
+.cal i{aspect-ratio:1;border-radius:6px;background:var(--ink3);position:relative;font-style:normal;font-size:9px;display:grid;place-items:center;color:var(--muted)}
+.cal i.today{outline:2px solid var(--yellow)}
+svg text{font-family:'Readex Pro'}
+/* 4: checker */
+.chk{display:grid;grid-template-columns:1.1fr .9fr;gap:24px}
+.field{margin-bottom:10px}.field label{display:block;font-size:12px;color:var(--muted);margin-bottom:4px;font-weight:600;letter-spacing:.06em;text-transform:uppercase}
+.field input,.field select{width:100%;background:var(--ink);border:1px solid var(--line);color:#FFFDF6;border-radius:10px;padding:10px 12px;font:inherit;font-size:14.5px}
+.opts4{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.stamp{font-family:Caveat;font-size:54px;font-weight:700;transform:rotate(-8deg);display:inline-block;padding:4px 18px;border:4px solid;border-radius:12px;margin:10px 0}
+.stamp.ok{color:var(--mint)}.stamp.no{color:var(--pink)}
+.why li{margin-left:18px;font-size:15px}
+.presets{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.presets button{font:inherit;font-size:13px;padding:6px 10px;border-radius:999px;border:1px solid var(--line);background:var(--ink3);color:var(--text);cursor:pointer}
+/* 5: live sheet */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.stat{background:var(--ink2);border:1px solid var(--line);border-radius:18px;padding:18px}
+.stat .v{font-size:38px;font-weight:700;color:#FFFDF6;line-height:1}
+.stat .l{font-size:13px;color:var(--muted);margin-top:6px}
+.bar{display:flex;height:26px;border-radius:10px;overflow:hidden;margin-top:12px;background:var(--ink3)}
+.bar div{display:grid;place-items:center;font-size:12px;font-weight:700;color:var(--ink);transition:width 1s}
+/* 6: workflows */
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.tab{font:inherit;font-size:14px;padding:9px 14px;border-radius:12px;border:1px solid var(--line);background:var(--ink2);color:var(--text);cursor:pointer}
+.tab.on{background:var(--yellow);color:var(--ink);border-color:var(--yellow);font-weight:600}
+.canvas{background:#2B2A33;border-radius:var(--r);border:1px solid #3B3A46;overflow:auto;position:relative;height:520px;
+ background-image:radial-gradient(#4A4957 1px,transparent 1px);background-size:20px 20px}
+.canvas svg{display:block}
+.node rect{rx:12}
+.wf-note{font-size:14px;color:var(--muted);margin-top:10px}
+/* 7: build */
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.step{background:var(--ink2);border:1px solid var(--line);border-radius:18px;padding:18px}
+.step .n{font-family:Caveat;font-size:40px;color:var(--yellow);line-height:1}
+.step h4{color:#FFFDF6;margin:6px 0 4px}.step p{font-size:14px}
+.files{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+footer{padding:60px 0 40px;text-align:center;color:var(--muted);font-size:14px;position:relative;z-index:1}
+footer a{color:var(--yellow)}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(120px);background:var(--paper);color:var(--ink);padding:12px 18px;border-radius:14px;font-weight:600;box-shadow:0 14px 30px rgba(0,0,0,.4);transition:.35s;z-index:99;max-width:90vw}
+.toast.show{transform:translateX(-50%) translateY(0)}
+@media (max-width:900px){.hero,.drop-grid,.quiz-grid,.mm,.chk{grid-template-columns:minmax(0,1fr)}.desk{height:440px}.stats,.steps{grid-template-columns:1fr 1fr}nav .links{display:none}.fc-stack{width:250px;height:180px}}
+@media (max-width:520px){.wrap{padding:0 16px}.desk{height:400px}.notebook{inset:10px 6px 40px 0}.page{left:68px;font-size:22px;line-height:28px}.fc-stack{width:220px;height:170px;right:0}.fc p{font-size:15px}.boxes{grid-template-columns:repeat(2,1fr)}.opts4{grid-template-columns:1fr}.stats,.steps{grid-template-columns:minmax(0,1fr)}.sheet{padding:24px 18px 24px 72px}.status span{display:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<nav><div class="wrap">
+ <a class="brand" href="#top"><svg width="30" height="30" viewBox="0 0 64 64"><circle cx="32" cy="32" r="31" fill="#FAF7F0"/><path d="M12 24C20 21 27 22 32 26C37 22 44 21 52 24V46C44 43 37 44 32 48C27 44 20 43 12 46Z" fill="#1F1C52"/><path d="M32 26V48" stroke="#FAF7F0" stroke-width="1.6"/><circle cx="46" cy="14" r="6" fill="none" stroke="#FFD84D" stroke-width="3"/></svg>Mozakra <small>مذاكرة</small></a>
+ <div class="links"><a href="#drop">Lecture → pack</a><a href="#quiz">Daily quiz</a><a href="#memory">Memory machine</a><a href="#checker">Checker</a><a href="#workflows">Workflows</a></div>
+ <span class="status" id="status"><i></i><span id="statusText">Connecting…</span></span>
+</div></nav>
+
+<header class="wrap hero" id="top">
+ <div>
+  <div class="kicker">OMNA · n8n automation · <b>no chat bot, no Meta</b></div>
+  <h1>Mozakra<span class="ar">مذاكرة</span></h1>
+  <p class="lead">Drop a <b>lecture PDF</b>. Get a <span class="hl" style="color:var(--ink)">study pack</span>, a question bank, and a <b>daily 5-minute quiz for every student</b> that brings back exactly what each one keeps forgetting.</p>
+  <div class="cta"><a class="btn y" href="#drop">📄 Turn a lecture into a quiz</a><a class="btn o" href="#quiz">🧠 Take today’s review</a></div>
+  <div class="scribble">AI writes. Code checks. Memory sticks. ↘</div>
+ </div>
+ <div class="desk" aria-hidden="true">
+  <div class="sticky">“wrong answers come back <b>tomorrow</b> 😉”</div>
+  <div class="notebook"><div class="holes"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+   <div class="page" id="todo"><h3>Today’s plan</h3></div></div>
+  <div class="fc-stack" id="fcStack">
+   <div class="fc s3"><div class="face front"></div></div>
+   <div class="fc s2"><div class="face front"></div></div>
+   <div class="fc" id="heroCard"><div class="face front"><span class="tag" id="hcTopic">Flashcard</span><p id="hcQ">…</p><span class="hint">tap to flip ↻</span></div><div class="face back"><span class="tag">Answer</span><p id="hcA">…</p><span class="hint" id="hcE"></span></div></div>
+  </div>
+ </div>
+</header>
+<div class="ticker" aria-hidden="true"><div class="row" id="ticker"></div></div>
+
+<!-- 1 -->
+<section id="drop"><div class="wrap">
+ <div class="sh"><div><div class="num">01 · the teacher side</div><h2>Drop a lecture. <span class="hl-mint" style="color:#fff">Watch it become a quiz.</span></h2><p class="sub">This is Mozakra’s real pipeline: n8n downloads the PDF, extracts the text, asks Gemini for a study pack, then <b>code</b> throws out every weak question before anything is saved.</p></div><span class="pill" id="dropMode">…</span></div>
+ <div class="drop-grid">
+  <div class="folder" id="folder">
+   <div class="ico">📂</div><h3>Mozakra · Lectures</h3><p>the Google Drive folder n8n watches every minute</p>
+   <div class="pdf" id="demoPdf" draggable="true" title="Click or drag into the folder"><span class="badge">PDF</span><span><b>Lecture 5 · Normalization.pdf</b><small>Introduction to Database Systems · 2 pages</small></span></div>
+   <div class="or">— or drop your own lecture —</div>
+   <label class="btn m" id="ownBtn"><input type="file" id="file" accept="application/pdf" hidden>⬆ Upload a PDF (live)</label>
+   <p style="margin-top:10px;font-size:12px" id="ownNote">Your PDF goes to OMNA’s n8n and Google Gemini to write the questions. It is not saved.</p>
+  </div>
+  <div class="pipe" id="pipe"></div>
+ </div>
+ <div class="pack" id="pack"></div>
+</div></section>
+
+<!-- 2 -->
+<section id="quiz"><div class="wrap">
+ <div class="sh"><div><div class="num">02 · the student side</div><h2>Today’s <span class="hl" style="color:var(--ink)">5-minute review</span></h2><p class="sub">Every morning at 7:00 each student gets an email with their own quiz: the questions they are due to see, wrong answers first. Answer below; your answers are graded by the real answer key.</p></div><span class="pill" id="quizMode">…</span></div>
+ <div class="quiz-grid">
+  <div class="qcard" id="qcard"></div>
+  <div>
+   <div class="email"><div class="bar"><i></i><i></i><i></i></div><div class="body">
+    <div class="from">Mozakra · 7:00 AM</div><h4>🧠 Your 5-minute review · 5 questions</h4>
+    <p>Hi there 👋 You have <b id="dueN">12</b> questions due. Here are today’s 5, picked for you.</p>
+    <p style="margin-top:8px;color:var(--muted);font-size:13px">Questions you miss come back tomorrow. The ones you know come back in 3, 7 and 14 days.</p></div></div>
+   <div class="boxes" id="quizBoxes"></div>
+   <p class="wf-note" id="boxNote">Each question is a card in a box. Answer, and watch your cards move.</p>
+  </div>
+ </div>
+</div></section>
+
+<!-- 3 -->
+<section id="memory"><div class="wrap">
+ <div class="sh"><div><div class="num">03 · why it works</div><h2>The <span class="hl-pink" style="color:#fff">memory machine</span></h2><p class="sub">Mozakra uses Leitner boxes. A right answer moves a card up one box, so it comes back later. A wrong answer sends it back to Box 1, so it comes back tomorrow. Simulate 30 days of one student with the real rules.</p></div></div>
+ <div class="mm">
+  <div class="card">
+   <div class="ctrl"><button class="btn y" id="simPlay">▶ Play 30 days</button><button class="btn o" id="simStep">+1 day</button><button class="btn o" id="simReset">Reset</button></div>
+   <div class="ctrl"><label>How good is the student? <b id="accV">65%</b></label><input type="range" id="acc" min="30" max="95" value="65"></div>
+   <div class="boxes" id="simBoxes"></div>
+   <div class="cal" id="cal"></div>
+  </div>
+  <div class="card">
+   <div style="display:flex;gap:26px;flex-wrap:wrap"><div><div class="big" id="simDay">Day 0</div><div class="wf-note" style="margin:4px 0 0">of review</div></div><div><div class="big" id="simMastered">0/12</div><div class="wf-note" style="margin:4px 0 0">cards in box 3–4</div></div><div><div class="big" id="simReviews">0</div><div class="wf-note" style="margin:4px 0 0">questions answered</div></div></div>
+   <svg id="chart" viewBox="0 0 520 240" width="100%" style="margin-top:18px"></svg>
+   <p class="wf-note" id="simLog">Press play.</p>
+  </div>
+ </div>
+</div></section>
+
+<!-- 4 -->
+<section id="checker"><div class="wrap">
+ <div class="sh"><div><div class="num">04 · AI writes, code checks</div><h2>Try to <span class="hl" style="color:var(--ink)">break the checker</span></h2><p class="sub">Gemini is good, not perfect. Before any question reaches a student, the <span class="mono">Check Questions</span> Code node rejects broken ones. This is that exact code, running in your browser.</p></div></div>
+ <div class="chk">
+  <div class="card">
+   <div class="presets"><button data-p="good">✅ Good question</button><button data-p="three">3 options</button><button data-p="dup">Repeated option</button><button data-p="all">“All of the above”</button><button data-p="ans">Answer “E”</button></div>
+   <div class="field"><label>Question</label><input id="cq"></div>
+   <div class="opts4"><div class="field"><label>A</label><input class="co"></div><div class="field"><label>B</label><input class="co"></div><div class="field"><label>C</label><input class="co"></div><div class="field"><label>D</label><input class="co"></div></div>
+   <div class="field" style="max-width:200px"><label>Answer</label><select id="ca"><option>A</option><option>B</option><option>C</option><option>D</option><option>E</option></select></div>
+  </div>
+  <div class="card" id="verdict"></div>
+ </div>
+</div></section>
+
+<!-- 5 -->
+<section id="sheet"><div class="wrap">
+ <div class="sh"><div><div class="num">05 · straight from the sheet</div><h2>The teacher’s <span class="hl-mint" style="color:#fff">study tracker</span>, live</h2><p class="sub">These numbers come from the real Google Sheet behind Mozakra, through a read-only n8n webhook. No answers and no student emails ever leave n8n.</p></div><span class="pill" id="sheetMode">…</span></div>
+ <div class="stats" id="stats"></div>
+ <div class="card" style="margin-top:14px"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px"><b style="color:#fff">Where every card is right now</b><span class="wf-note" style="margin:0" id="sheetAt"></span></div><div class="bar" id="boxBar"></div></div>
+</div></section>
+
+<!-- 6 -->
+<section id="workflows"><div class="wrap">
+ <div class="sh"><div><div class="num">06 · under the hood</div><h2>Three n8n workflows</h2><p class="sub">The real node maps, exported from n8n. Scroll sideways. Hover a node to see what it does.</p></div></div>
+ <div class="tabs" id="wfTabs"></div>
+ <div class="canvas" id="canvas"></div>
+ <p class="wf-note" id="wfNote"></p>
+</div></section>
+
+<!-- 7 -->
+<section id="build"><div class="wrap">
+ <div class="sh"><div><div class="num">07 · build it yourself</div><h2>Free tools, four steps</h2><p class="sub">Everything runs on free tiers: n8n, Gemini, Google Drive, Docs, Sheets and Gmail.</p></div></div>
+ <div class="steps">
+  <div class="step"><div class="n">1</div><h4>Make the sheet</h4><p>7 tabs: Students, Lectures, Questions, Cards, Quizzes, Settings, Errors.</p></div>
+  <div class="step"><div class="n">2</div><h4>Import workflow 1</h4><p>Connect Drive, Docs, Sheets, Gmail and Gemini. Point it at your Lectures folder.</p></div>
+  <div class="step"><div class="n">3</div><h4>Import workflow 2</h4><p>Set the quiz link in Settings, add students, and wait for 7:00.</p></div>
+  <div class="step"><div class="n">4</div><h4>Optional: live site</h4><p>Workflow 3 gives this page its live data through three webhooks.</p></div>
+ </div>
+ <div class="files"><a class="btn o" href="mozakra-1-teacher-side.json" download>⬇ Workflow 1 · Teacher side</a><a class="btn o" href="mozakra-2-student-side.json" download>⬇ Workflow 2 · Student side</a><a class="btn o" href="mozakra-3-website-live-api.json" download>⬇ Workflow 3 · Website API</a><a class="btn o" href="sample-lecture-normalization.pdf" download>⬇ Sample lecture PDF</a></div>
+</div></section>
+
+<footer>Made with n8n by <a href="https://omnyaatef22.github.io/OMNA-Automation-Projects/">OMNA Automation Studio</a> · <span class="hand" style="font-size:20px;color:var(--yellow)">study smarter, not longer</span></footer>
+<div class="toast" id="toast"></div>
+
+<script>
+const DATA = {"title":"Database Normalization","summary":["Normalization is the process of organizing relational database columns and tables to reduce data redundancy and improve data integrity.","Badly designed tables can suffer from update, insertion, and deletion anomalies due to storing the same fact multiple times.","Functional dependencies, where one attribute determines another, are fundamental to understanding normalization principles.","Normal forms (1NF, 2NF, 3NF, BCNF) provide a progressive set of rules to eliminate these anomalies and dependencies.","1NF ensures atomic values and no repeating groups; 2NF eliminates partial dependencies; 3NF removes transitive dependencies.","BCNF is a stricter form of 3NF, requiring every determinant in a functional dependency to be a superkey.","Denormalization, though introducing redundancy, can be a deliberate strategy in read-heavy systems to enhance query performance."],"key_terms":[{"term":"Normalization","meaning":"The process of organizing database columns and tables to reduce data redundancy and improve data integrity."},{"term":"Functional Dependency","meaning":"A relationship where the value of one attribute or set of attributes (X) determines the value of another attribute or set of attributes (Y)."},{"term":"Update Anomaly","meaning":"Occurs when the same data is stored in multiple rows and only some instances are updated, leading to inconsistencies."},{"term":"Insertion Anomaly","meaning":"Occurs when a fact cannot be added to the database without also adding an unrelated fact."},{"term":"Deletion Anomaly","meaning":"Occurs when deleting one fact from the database unintentionally removes another, unrelated fact."},{"term":"First Normal Form (1NF)","meaning":"A table is in 1NF if every column holds atomic values, every row is unique, and there are no repeating groups."},{"term":"Second Normal Form (2NF)","meaning":"A table is in 2NF if it is in 1NF and has no partial dependencies, meaning non-key attributes depend on the whole primary key."},{"term":"Third Normal Form (3NF)","meaning":"A table is in 3NF if it is in 2NF and has no transitive dependencies, meaning non-key attributes depend only on the key."}],"questions":[{"t":"Normalization Purpose","q":"What is the primary goal of database normalization?","o":["To increase the speed of data retrieval operations.","To reduce data redundancy and improve data integrity.","To simplify the process of adding new attributes to tables.","To ensure all data is stored in a single, large table."],"a":"B","e":"Normalization aims to organize data to minimize duplication and maintain consistency."},{"t":"Update Anomaly","q":"Which anomaly occurs when the same data is stored in several rows and only some instances are changed?","o":["Insertion anomaly","Deletion anomaly","Update anomaly","Redundancy anomaly"],"a":"C","e":"An update anomaly specifically refers to inconsistencies arising from partial updates of duplicated data."},{"t":"Insertion Anomaly","q":"A situation where a new course cannot be added until a student enrolls in it exemplifies which type of anomaly?","o":["Update anomaly","Deletion anomaly","Insertion anomaly","Integrity anomaly"],"a":"C","e":"An insertion anomaly prevents adding a fact without also adding an unrelated fact."},{"t":"Deletion Anomaly","q":"What kind of anomaly occurs if deleting the last student in a course also accidentally removes the course's instructor information?","o":["Update anomaly","Deletion anomaly","Insertion anomaly","Structural anomaly"],"a":"B","e":"A deletion anomaly happens when removing one piece of data unintentionally removes another related but distinct piece of data."},{"t":"Functional Dependency","q":"In the context of functional dependencies, what does X -> Y signify?","o":["X is always greater than Y.","The value of X determines the value of Y.","X and Y are unrelated attributes.","Y is a primary key for X."],"a":"B","e":"X -> Y means that if two rows agree on X, they must also agree on Y."},{"t":"Candidate Key","q":"What is a candidate key defined as?","o":["Any attribute that can uniquely identify a row.","A minimal set of attributes that determines all other attributes.","An attribute that depends on another non-key attribute.","A foreign key used to link tables together."],"a":"B","e":"A candidate key is the smallest set of attributes that can uniquely identify a record and determine all other attributes."},{"t":"First Normal Form","q":"Which condition must a table satisfy to be in First Normal Form (1NF)?","o":["It must have no partial dependencies.","Every non-key attribute must depend only on the key.","Every column holds atomic values and there are no repeating groups.","Every determinant must be a superkey."],"a":"C","e":"1NF requires atomic values in columns, unique rows, and the absence of repeating groups."},{"t":"1NF Violation","q":"A column named 'Phones' storing multiple phone numbers like '0100..., 0122...' in a single cell violates which normal form?","o":["First Normal Form (1NF)","Second Normal Form (2NF)","Third Normal Form (3NF)","Boyce-Codd Normal Form (BCNF)"],"a":"A","e":"Storing multiple values in a single column violates the atomic value requirement of 1NF."},{"t":"Second Normal Form","q":"For a table with a composite primary key, what must be true for it to be in Second Normal Form (2NF)?","o":["It must have no transitive dependencies.","Every column must hold atomic values.","Every non-key attribute must depend on the whole primary key.","Every determinant must be a superkey."],"a":"C","e":"2NF requires that all non-key attributes depend on the entire composite primary key, not just a part of it."},{"t":"Partial Dependency","q":"In Enrollment(StudentID, CourseID, StudentName, Grade), StudentName depends only on StudentID. This scenario indicates a violation of which normal form?","o":["First Normal Form (1NF)","Second Normal Form (2NF)","Third Normal Form (3NF)","Boyce-Codd Normal Form (BCNF)"],"a":"B","e":"A non-key attribute (StudentName) depending on only part of a composite key (StudentID) is a partial dependency, violating 2NF."},{"t":"Third Normal Form","q":"What characteristic defines a table in Third Normal Form (3NF)?","o":["It is in 1NF and has no partial dependencies.","It is in 2NF and has no transitive dependencies.","Every determinant in the table is a superkey.","All attributes are directly dependent on the primary key."],"a":"B","e":"3NF builds upon 2NF by eliminating transitive dependencies, ensuring non-key attributes depend only on the key."},{"t":"Transitive Dependency","q":"The dependency StudentID -> DeptID -> DeptName in a Student table is an example of what type of dependency?","o":["Partial dependency","Functional dependency","Transitive dependency","Full dependency"],"a":"C","e":"A transitive dependency occurs when a non-key attribute (DeptName) depends on another non-key attribute (DeptID), which in turn depends on the primary key (StudentID)."}]};
+const GRAPH = {"w1":{"n":[["New Lecture","googleDriveTrigger",0,0],["Test Lecture","manualTrigger",0,220],["Test File","code",220,220],["Is PDF?","if",440,100],["Download Lecture","googleDrive",660,100],["Extract Text","extractFromFile",880,100],["Build AI Prompt","code",1100,100],["AI Make Study Pack","httpRequest",1320,100],["Check Questions","code",1540,100],["Study Pack Text","code",1760,100],["Create Study Doc","googleDocs",1980,100],["Write Study Doc","googleDocs",2200,100],["Lecture Row","code",2420,100],["Save Lecture","googleSheets",2640,100],["Question Rows","code",2860,0],["Save Questions","googleSheets",3080,0],["Read Students","googleSheets",3300,0],["Card Rows","code",3520,0],["Save Cards","googleSheets",3740,0],["Read Settings","googleSheets",2860,220],["Email Teacher","gmail",3080,220],["Every Friday 16:00","scheduleTrigger",0,700],["Report Settings","googleSheets",220,700],["Report Students","googleSheets",440,700],["Report Quizzes","googleSheets",660,700],["Report Cards","googleSheets",880,700],["Report Questions","googleSheets",1100,700],["Weekly Report","code",1320,700],["Email Report","gmail",1540,700],["Error Trigger","errorTrigger",0,1000],["Error Row","code",220,1000],["Log Error","googleSheets",440,1000],["Alert Settings","googleSheets",660,1000],["Email Alert","gmail",880,1000]],"e":[["New Lecture","Is PDF?",0],["Test Lecture","Test File",0],["Test File","Is PDF?",0],["Is PDF?","Download Lecture",0],["Download Lecture","Extract Text",0],["Extract Text","Build AI Prompt",0],["Build AI Prompt","AI Make Study Pack",0],["AI Make Study Pack","Check Questions",0],["Check Questions","Study Pack Text",0],["Study Pack Text","Create Study Doc",0],["Create Study Doc","Write Study Doc",0],["Write Study Doc","Lecture Row",0],["Lecture Row","Save Lecture",0],["Save Lecture","Question Rows",0],["Save Lecture","Read Settings",0],["Question Rows","Save Questions",0],["Save Questions","Read Students",0],["Read Students","Card Rows",0],["Card Rows","Save Cards",0],["Read Settings","Email Teacher",0],["Every Friday 16:00","Report Settings",0],["Report Settings","Report Students",0],["Report Students","Report Quizzes",0],["Report Quizzes","Report Cards",0],["Report Cards","Report Questions",0],["Report Questions","Weekly Report",0],["Weekly Report","Email Report",0],["Error Trigger","Error Row",0],["Error Row","Log Error",0],["Log Error","Alert Settings",0],["Alert Settings","Email Alert",0]]},"w2":{"n":[["Every Morning 7:00","scheduleTrigger",0,0],["Read Settings","googleSheets",220,0],["Read Students","googleSheets",440,0],["Read Cards","googleSheets",660,0],["Read Questions","googleSheets",880,0],["Plan Quizzes","code",1100,0],["Email Quiz","gmail",1320,0],["Quiz Rows","code",1540,0],["Save Quizzes","googleSheets",1760,0],["Start Quiz","formTrigger",0,400],["Find Quiz","googleSheets",220,400],["Quiz Bank","googleSheets",440,400],["Quiz Cards","googleSheets",1760,140],["Load Quiz","code",880,400],["Quiz OK?","if",1100,400],["Quiz Questions","form",1320,300],["Grade","code",1980,300],["Card Updates","code",2200,300],["Update Cards","googleSheets",2420,300],["Quiz Done Row","code",2640,300],["Update Quiz","googleSheets",2860,300],["Show Result","form",3080,300],["Invalid Link Page","form",1320,520],["Answer Key","googleSheets",1540,140]],"e":[["Every Morning 7:00","Read Settings",0],["Read Settings","Read Students",0],["Read Students","Read Cards",0],["Read Cards","Read Questions",0],["Read Questions","Plan Quizzes",0],["Plan Quizzes","Email Quiz",0],["Email Quiz","Quiz Rows",0],["Quiz Rows","Save Quizzes",0],["Start Quiz","Find Quiz",0],["Find Quiz","Quiz Bank",0],["Quiz Bank","Load Quiz",0],["Load Quiz","Quiz OK?",0],["Quiz OK?","Quiz Questions",0],["Quiz OK?","Invalid Link Page",1],["Quiz Questions","Answer Key",0],["Grade","Card Updates",0],["Card Updates","Update Cards",0],["Update Cards","Quiz Done Row",0],["Quiz Done Row","Update Quiz",0],["Update Quiz","Show Result",0],["Answer Key","Quiz Cards",0],["Quiz Cards","Grade",0]]},"w3":{"n":[["Bank Request","webhook",0,0],["Read Lectures","googleSheets",220,0],["Read Questions","googleSheets",440,0],["Read Cards","googleSheets",660,0],["Read Quizzes","googleSheets",880,0],["Build Bank","code",1100,0],["Send Bank","respondToWebhook",1320,0],["Grade Request","webhook",0,300],["Answer Key","googleSheets",220,300],["Grade Visitor","code",440,300],["Send Grade","respondToWebhook",660,300],["Pack Request","webhook",0,600],["Check PDF","code",220,600],["PDF OK?","if",440,600],["Extract Text","extractFromFile",660,520],["Build Live Prompt","code",880,520],["Text OK?","if",1100,520],["AI Make Study Pack","httpRequest",1320,600],["Check Live Questions","code",1540,600],["Send Pack","respondToWebhook",1760,600],["PDF Unreadable","code",880,720]],"e":[["Bank Request","Read Lectures",0],["Read Lectures","Read Questions",0],["Read Questions","Read Cards",0],["Read Cards","Read Quizzes",0],["Read Quizzes","Build Bank",0],["Build Bank","Send Bank",0],["Grade Request","Answer Key",0],["Answer Key","Grade Visitor",0],["Grade Visitor","Send Grade",0],["Pack Request","Check PDF",0],["Check PDF","PDF OK?",0],["PDF OK?","Extract Text",0],["PDF OK?","Send Pack",1],["Extract Text","Build Live Prompt",0],["Extract Text","PDF Unreadable",1],["PDF Unreadable","Send Pack",0],["Build Live Prompt","Text OK?",0],["Text OK?","AI Make Study Pack",0],["Text OK?","Send Pack",1],["AI Make Study Pack","Check Live Questions",0],["Check Live Questions","Send Pack",0]]}};
+const API = 'https://zesty-charting-overflow.ngrok-free.dev/webhook/';
+const H = { 'ngrok-skip-browser-warning': '1' };
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const L = ['A', 'B', 'C', 'D'];
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+let LIVE = false, BANK = null;
+function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 3800); }
+async function call(path, body, ms = 8000) {
+  const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), ms);
+  try {
+    const r = await fetch(API + path, body ? { method: 'POST', headers: { ...H, 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: ctl.signal } : { headers: H, signal: ctl.signal });
+    if (!r.ok) throw new Error('HTTP ' + r.status); return await r.json();
+  } finally { clearTimeout(t); }
+}
+function setMode() {
+  const s = $('#status'); s.className = 'status ' + (LIVE ? 'live' : 'demo');
+  $('#statusText').textContent = LIVE ? 'Live · connected to n8n' : 'Demo snapshot (n8n offline)';
+  for (const id of ['#dropMode', '#quizMode', '#sheetMode']) { const p = $(id); p.className = 'pill ' + (LIVE ? 'live' : 'demo'); p.textContent = LIVE ? '● LIVE from n8n' : '○ demo snapshot'; }
+  $('#ownBtn').classList.toggle('disabled', !LIVE);
+  $('#ownNote').textContent = LIVE ? 'Your PDF goes to OMNA’s n8n and Google Gemini to write the questions. It is not saved. Max 3 MB.' : 'Live upload works when OMNA’s n8n is online. The demo lecture always works.';
+}
+
+/* ---------- hero ---------- */
+(function hero() {
+  const plan = ['☐ read lecture 5', '☐ 5-minute review', '☐ fix wrong answers', '☐ coffee ☕'];
+  const el = $('#todo'); let i = 0;
+  (async () => { for (const p of plan) { const d = document.createElement('div'); d.className = 't'; el.appendChild(d); for (const ch of p) { d.textContent += ch; await sleep(45); } await sleep(350); }
+    await sleep(600); $$('#todo .t').slice(0, 2).forEach(t => { t.textContent = t.textContent.replace('☐', '☑'); t.classList.add('done'); }); })();
+  const qs = DATA.questions; let k = 0;
+  const show = () => { const q = qs[k % qs.length]; $('#hcTopic').textContent = q.t; $('#hcQ').textContent = q.q; $('#hcA').textContent = q.a + ') ' + q.o[L.indexOf(q.a)]; $('#hcE').textContent = ''; };
+  show(); const card = $('#heroCard');
+  card.onclick = () => { card.classList.toggle('flip'); if (!card.classList.contains('flip')) { k++; setTimeout(show, 300); } };
+  setInterval(() => { if (document.hidden) return; card.click(); }, 4200);
+  const row = DATA.questions.map(q => `<span><b>${esc(q.t)}</b>${esc(q.q)}</span>`).join('');
+  $('#ticker').innerHTML = row + row;
+})();
+
+/* ---------- 1: lecture → pack ---------- */
+const STATIONS = [['📂', 'Google Drive Trigger', 'A new PDF in the Lectures folder'], ['📄', 'Extract from File', 'PDF → plain text'], ['✨', 'Gemini 2.5 Flash', 'Summary, key terms, questions as JSON'], ['🧪', 'Check Questions · Code', 'Drop weak questions; need 8+'], ['📝', 'Google Docs + Sheets', 'Study pack doc, question bank, cards'], ['✉️', 'Gmail', 'Teacher gets the study pack link']];
+function drawPipe() { $('#pipe').innerHTML = STATIONS.map(([i, h, p], n) => `<div class="station" id="st${n}"><div class="si">${i}</div><div><h4>${h}</h4><p>${p}</p></div><span class="st">waiting</span></div>`).join(''); }
+drawPipe();
+function stState(n, cls, txt) { const s = $('#st' + n); s.className = 'station ' + cls; s.querySelector('.st').textContent = txt; }
+async function runDemoPipeline() {
+  drawPipe(); $('#pack').className = 'pack';
+  const t = ['found', '3,078 characters', '14 questions written', '12 kept · 0 dropped', 'saved', 'sent'];
+  for (let n = 0; n < 6; n++) { stState(n, 'run', 'working…'); await sleep(n === 2 ? 1600 : 650); stState(n, 'ok', '✓ ' + t[n]); }
+  showPack({ title: DATA.title, summary: DATA.summary, key_terms: DATA.key_terms, questions: DATA.questions, written: 14, dropped: [] }, false);
+}
+async function runLivePipeline(file) {
+  if (file.size > 3 * 1024 * 1024) return toast('Please use a PDF under 3 MB.');
+  drawPipe(); $('#pack').className = 'pack';
+  stState(0, 'ok', '✓ ' + file.name.slice(0, 26)); stState(1, 'run', 'uploading…');
+  const b64 = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(file); });
+  let tick = 1; const iv = setInterval(() => { if (tick < 3) { stState(tick, 'ok', '✓ done'); tick++; stState(tick, 'run', tick === 2 ? 'Gemini is writing…' : 'checking…'); } }, 3500);
+  try {
+    const r = await call('mozakra-pack', { name: file.name, pdf: b64 }, 120000); clearInterval(iv);
+    if (!r.ok) { for (let n = 1; n < 4; n++) stState(n, n === 3 ? 'bad' : 'ok', n === 3 ? '✗ stopped' : '✓'); return toast(r.error || 'Could not make a study pack.'); }
+    stState(1, 'ok', '✓ ' + (r.chars || 0).toLocaleString() + ' characters'); stState(2, 'ok', '✓ ' + r.written + ' questions written'); stState(3, 'ok', '✓ ' + r.questions.length + ' kept · ' + (r.dropped || []).length + ' dropped');
+    stState(4, 'ok', 'live demo: not saved'); stState(5, 'ok', 'live demo: no email');
+    showPack(r, true);
+  } catch (e) { clearInterval(iv); stState(2, 'bad', '✗ no answer'); toast('n8n did not answer. Try the demo lecture.'); }
+}
+function showPack(p, live) {
+  const qn = p.questions.length;
+  $('#pack').innerHTML = `<div class="sheet"><h3>Study Pack · ${esc(p.title)}</h3><div class="meta">${live ? '● made live by Gemini just now · not saved' : 'made by the real workflow from the sample lecture'} · ${qn} checked questions</div><ul>${p.summary.map(s => `<li>${esc(s)}</li>`).join('')}</ul></div>
+  <div class="terms">${p.key_terms.map(k => `<div class="term"><b>${esc(k.term)}</b>${esc(k.meaning)}</div>`).join('')}</div>
+  <div class="verdict"><span class="pill live">✓ ${qn} questions kept</span><span class="pill ${p.dropped?.length ? 'demo' : ''}">${(p.dropped || []).length} dropped by the checker</span>${live ? '<button class="btn y" id="quizMine">🧠 Quiz me on my lecture</button>' : '<a class="btn y" href="#quiz">🧠 Take the quiz on it</a>'}</div>`;
+  $('#pack').className = 'pack show'; $('#pack').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  if (live) $('#quizMine').onclick = () => { startQuiz(p.questions.slice(0, 5).map((q, i) => ({ id: 'mine-' + i, topic: q.t, question: q.q, options: q.o, answer: q.a, explanation: q.e })), 'local'); $('#quiz').scrollIntoView({ behavior: 'smooth' }); };
+}
+$('#demoPdf').onclick = () => runDemoPipeline();
+$('#demoPdf').ondragstart = e => e.dataTransfer.setData('text/plain', 'demo');
+const fold = $('#folder');
+fold.ondragover = e => { e.preventDefault(); fold.classList.add('over'); };
+fold.ondragleave = () => fold.classList.remove('over');
+fold.ondrop = e => { e.preventDefault(); fold.classList.remove('over'); const f = e.dataTransfer.files?.[0];
+  if (f) { if (!LIVE) return toast('Live upload needs OMNA’s n8n online. Try the demo lecture.'); if (f.type !== 'application/pdf') return toast('Please drop a PDF.'); return runLivePipeline(f); }
+  runDemoPipeline(); };
+$('#file').onchange = e => { const f = e.target.files[0]; if (!f) return; if (!LIVE) return toast('Live upload needs OMNA’s n8n online. Try the demo lecture.'); runLivePipeline(f); e.target.value = ''; };
+$('#ownBtn').onclick = e => { if (!LIVE) { e.preventDefault(); toast('Live upload needs OMNA’s n8n online. Try the demo lecture.'); } };
+
+/* ---------- 2: quiz ---------- */
+let Q = { list: [], i: 0, picks: [], mode: 'local', graded: null };
+const BOX = { };
+function renderBoxes(el, cards, fresh = new Set()) {
+  const days = ['every day', 'in 3 days', 'in 7 days', 'in 14 days'];
+  el.innerHTML = [1, 2, 3, 4].map(b => `<div class="box b${b}"><div class="bn">${b}</div><div class="bd">${days[b - 1]}</div><div class="chips">${cards.filter(c => c.box === b).map(c => `<span class="chip ${fresh.has(c.id) ? 'new' : ''}">${esc(c.label)}</span>`).join('')}</div></div>`).join('');
+}
+function startQuiz(list, mode) {
+  Q = { list, i: 0, picks: Array(list.length).fill(null), mode, graded: null };
+  list.forEach((q, i) => { BOX[q.id] = BOX[q.id] || 1; });
+  renderBoxes($('#quizBoxes'), list.map((q, i) => ({ id: q.id, label: 'Q' + (i + 1), box: BOX[q.id] })));
+  drawQ();
+}
+function drawQ() {
+  const q = Q.list[Q.i], g = Q.graded?.[Q.i];
+  const dots = Q.list.map((_, i) => `<i class="${Q.graded ? (Q.graded[i]?.right ? 'r' : 'w') : (Q.picks[i] ? 'on' : '')}"></i>`).join('');
+  $('#qcard').innerHTML = `<div class="top"><div class="dots">${dots}</div><span class="topic">${esc(q.topic)}</span></div>
+   <h3>${Q.i + 1}. ${esc(q.question)}</h3>
+   ${q.options.map((o, j) => { let c = Q.picks[Q.i] === L[j] ? 'pick' : ''; if (g) { if (L[j] === g.answer) c = 'right'; else if (Q.picks[Q.i] === L[j]) c = 'wrong'; } return `<button class="opt ${c}" data-l="${L[j]}" ${g ? 'disabled' : ''}><b>${L[j]}</b><span>${esc(o)}</span></button>`; }).join('')}
+   <div class="explain ${g ? 'show' : ''}">${g ? (g.right ? '✅ ' : '❌ ') + esc(g.explanation) + ` <i>· Box ${g.box_from} → ${g.box_to}, back in ${g.back_in_days} day${g.back_in_days > 1 ? 's' : ''}</i>` : ''}</div>
+   <div class="qnav"><button class="btn o" id="prev" ${Q.i === 0 ? 'disabled' : ''}>←</button>
+   ${Q.graded ? `<span class="result">${Q.graded.filter(x => x.right).length} / ${Q.list.length}</span>` : `<span class="hand" style="font-size:22px;color:#6B6890">${Q.picks.filter(Boolean).length} of ${Q.list.length} answered</span>`}
+   ${Q.i < Q.list.length - 1 ? '<button class="btn o" id="next">→</button>' : (Q.graded ? '<button class="btn y" id="again">↻ New quiz</button>' : `<button class="btn y" id="submit" ${Q.picks.every(Boolean) ? '' : 'disabled'}>Submit answers</button>`)}</div>`;
+  $$('#qcard .opt').forEach(b => b.onclick = () => { Q.picks[Q.i] = b.dataset.l; if (Q.i < Q.list.length - 1) { drawQ(); setTimeout(() => { Q.i++; drawQ(); }, 280); } else drawQ(); });
+  $('#prev') && ($('#prev').onclick = () => { Q.i--; drawQ(); });
+  $('#next') && ($('#next').onclick = () => { Q.i++; drawQ(); });
+  $('#submit') && ($('#submit').onclick = submitQuiz);
+  $('#again') && ($('#again').onclick = newQuiz);
+}
+async function submitQuiz() {
+  const btn = $('#submit'); btn.disabled = true; btn.textContent = 'Grading…';
+  let res = null;
+  if (Q.mode === 'live') {
+    try { const r = await call('mozakra-grade', { answers: Q.list.map((q, i) => ({ id: q.id, answer: Q.picks[i], box: BOX[q.id] })) }, 15000); if (r.ok) res = Q.list.map(q => r.results.find(x => x.id === q.id)); } catch (e) { }
+    if (!res) toast('n8n did not answer, graded with the snapshot.');
+  }
+  if (!res) { const IV = { 1: 1, 2: 3, 3: 7, 4: 14 }; res = Q.list.map((q, i) => { const key = q.answer || (DATA.questions.find(x => x.q === q.question) || {}).a; const right = Q.picks[i] === key; const from = BOX[q.id]; const to = right ? Math.min(4, from + 1) : 1; return { right, answer: key, explanation: q.explanation || (DATA.questions.find(x => x.q === q.question) || {}).e || '', box_from: from, box_to: to, back_in_days: IV[to] }; }); }
+  Q.graded = res; const fresh = new Set();
+  res.forEach((g, i) => { BOX[Q.list[i].id] = g.box_to; fresh.add(Q.list[i].id); });
+  renderBoxes($('#quizBoxes'), Q.list.map((q, i) => ({ id: q.id, label: 'Q' + (i + 1), box: BOX[q.id] })), fresh);
+  const s = res.filter(x => x.right).length; $('#boxNote').innerHTML = `<b style="color:#fff">${s === Q.list.length ? 'Perfect! 🎉' : s >= 3 ? 'Nice work 👏' : 'Keep going 💪'}</b> ${s} right moved up a box; ${Q.list.length - s} wrong went back to Box 1 for tomorrow.`;
+  Q.i = 0; drawQ();
+}
+function pickFive(pool) { const sorted = pool.slice().sort((a, b) => (BOX[a.id] || 1) - (BOX[b.id] || 1) || Math.random() - .5); return sorted.slice(0, 5); }
+function newQuiz() {
+  $('#boxNote').textContent = 'Each question is a card in a box. Answer, and watch your cards move.';
+  if (LIVE && BANK?.questions?.length >= 5) { $('#dueN').textContent = BANK.questions.length; return startQuiz(pickFive(BANK.questions), 'live'); }
+  const pool = DATA.questions.map((q, i) => ({ id: 'demo-' + i, topic: q.t, question: q.q, options: q.o, answer: q.a, explanation: q.e }));
+  $('#dueN').textContent = pool.length; startQuiz(pickFive(pool), 'local');
+}
+
+/* ---------- 3: memory machine ---------- */
+const SIM = { day: 0, cards: [], hist: [], reviews: 0, timer: null };
+function simReset() {
+  clearInterval(SIM.timer); SIM.timer = null; $('#simPlay').textContent = '▶ Play 30 days';
+  SIM.day = 0; SIM.reviews = 0; SIM.hist = [{ day: 0, m: 0, due: 12 }];
+  SIM.cards = DATA.questions.map((q, i) => ({ id: 'q' + i, label: 'Q' + (i + 1), box: 1, due: 1, last: '' }));
+  simDraw(new Set()); $('#simLog').textContent = 'Day 0: 12 new cards in Box 1. Press play.';
+}
+function simStep() {
+  if (SIM.day >= 30) return false;
+  SIM.day++; const acc = $('#acc').value / 100; const IV = { 1: 1, 2: 3, 3: 7, 4: 14 };
+  const due = SIM.cards.filter(c => c.due <= SIM.day).sort((a, b) => (a.last === 'wrong' ? 0 : 1) - (b.last === 'wrong' ? 0 : 1) || a.box - b.box || a.due - b.due);
+  const today = due.slice(0, 5), fresh = new Set(); let r = 0;
+  for (const c of today) { const p = Math.min(.97, acc + .08 * (c.box - 1)); const right = Math.random() < p; if (right) r++; c.box = right ? Math.min(4, c.box + 1) : 1; c.due = SIM.day + IV[c.box]; c.last = right ? 'right' : 'wrong'; fresh.add(c.id); }
+  SIM.reviews += today.length;
+  const m = SIM.cards.filter(c => c.box >= 3).length; SIM.hist.push({ day: SIM.day, m, due: today.length });
+  simDraw(fresh);
+  $('#simLog').textContent = today.length ? `Day ${SIM.day}: quiz of ${today.length} (${due.length} due) · ${r} right, ${today.length - r} wrong.` : `Day ${SIM.day}: nothing due today. Rest day 😴`;
+  return true;
+}
+function simDraw(fresh) {
+  renderBoxes($('#simBoxes'), SIM.cards, fresh);
+  $('#simDay').textContent = 'Day ' + SIM.day; $('#simMastered').textContent = SIM.cards.filter(c => c.box >= 3).length + '/12'; $('#simReviews').textContent = SIM.reviews;
+  $('#cal').innerHTML = Array.from({ length: 30 }, (_, i) => { const h = SIM.hist.find(x => x.day === i + 1); const n = h ? h.due : 0; const col = !h ? 'var(--ink3)' : n === 0 ? '#3d3a7a' : `rgba(255,216,77,${.25 + n * .15})`; return `<i class="${i + 1 === SIM.day ? 'today' : ''}" style="background:${col}" title="Day ${i + 1}: ${n} questions">${i + 1}</i>`; }).join('');
+  const W = 520, Hh = 240, px = d => 36 + d * (W - 56) / 30, py = v => Hh - 30 - v * (Hh - 60) / 12;
+  const pts = SIM.hist.map(h => `${px(h.day)},${py(h.m)}`).join(' ');
+  const bars = SIM.hist.filter(h => h.day > 0).map(h => `<rect x="${px(h.day) - 5}" y="${py(h.due)}" width="10" height="${Hh - 30 - py(h.due)}" rx="3" fill="rgba(255,143,163,.45)"/>`).join('');
+  $('#chart').innerHTML = `<g stroke="rgba(255,255,255,.08)">${[0, 3, 6, 9, 12].map(v => `<line x1="36" x2="${W - 20}" y1="${py(v)}" y2="${py(v)}"/>`).join('')}</g>
+   ${[0, 6, 12].map(v => `<text x="26" y="${py(v) + 4}" font-size="11" fill="#9C99D0" text-anchor="end">${v}</text>`).join('')}
+   <text x="${px(30)}" y="${Hh - 10}" font-size="11" fill="#9C99D0" text-anchor="end">day 30</text><text x="${px(0)}" y="${Hh - 10}" font-size="11" fill="#9C99D0">day 0</text>
+   ${bars}<polyline points="${pts}" fill="none" stroke="#7EF0C8" stroke-width="3.5" stroke-linejoin="round"/>
+   ${SIM.hist.length ? `<circle cx="${px(SIM.day)}" cy="${py(SIM.hist[SIM.hist.length - 1].m)}" r="6" fill="#7EF0C8"/>` : ''}
+   <text x="44" y="20" font-size="12" fill="#7EF0C8">— cards mastered (box 3–4)</text><text x="250" y="20" font-size="12" fill="#FF8FA3">▮ questions that day</text>`;
+}
+$('#simReset').onclick = simReset;
+$('#simStep').onclick = () => simStep();
+$('#simPlay').onclick = () => { if (SIM.timer) { clearInterval(SIM.timer); SIM.timer = null; $('#simPlay').textContent = '▶ Play'; return; }
+  if (SIM.day >= 30) simReset(); $('#simPlay').textContent = '⏸ Pause'; SIM.timer = setInterval(() => { if (!simStep()) { clearInterval(SIM.timer); SIM.timer = null; $('#simPlay').textContent = '▶ Play 30 days'; } }, 450); };
+$('#acc').oninput = e => $('#accV').textContent = e.target.value + '%';
+
+/* ---------- 4: checker (same rules as the Check Questions node) ---------- */
+function checkQuestion(q, seen = new Set()) {
+  const opts = (q.options || []).map(o => String(o).replace(/^[A-Da-d][).:-]\s*/, '').trim()).filter((o, i, a) => true);
+  const ans = String(q.answer || '').trim().toUpperCase().charAt(0); const key = String(q.question || '').trim().toLowerCase(); const why = [];
+  if (!key) why.push('empty question');
+  if (opts.length !== 4) why.push('not 4 options');
+  else if (opts.some(o => !o) || new Set(opts.map(o => o.toLowerCase())).size !== 4) why.push('empty or repeated option');
+  if (!['A', 'B', 'C', 'D'].includes(ans)) why.push('answer is not A to D');
+  if (opts.some(o => /(all|none) of the above|كل ما سبق|لا شيء مما سبق/i.test(o))) why.push('all/none of the above');
+  if (seen.has(key)) why.push('repeated question');
+  return why;
+}
+const PRE = { good: [DATA.questions[6].q, DATA.questions[6].o, DATA.questions[6].a], three: ['Which normal form removes transitive dependencies?', ['1NF', '2NF', '3NF', ''], 'C'], dup: ['A table in 2NF must first be in…', ['1NF', '1NF', '3NF', 'BCNF'], 'A'], all: ['Which of these are anomalies?', ['Update', 'Insertion', 'Deletion', 'All of the above'], 'D'], ans: ['What does BCNF require?', ['Atomic values', 'Every determinant is a superkey', 'No partial dependencies', 'A surrogate key'], 'E'] };
+function loadPreset(k) { const [q, o, a] = PRE[k]; $('#cq').value = q; $$('.co').forEach((el, i) => el.value = o[i] || ''); $('#ca').value = a; verdict(); }
+function verdict() {
+  const raw = $$('.co').map(e => e.value); const opts = raw.filter((v, i) => i < 3 || v !== '' || raw.slice(0, 3).some(x => x === '')); const q = { question: $('#cq').value, options: raw.filter(v => v.trim() !== '').length === 4 ? raw : raw.filter(v => v.trim() !== ''), answer: $('#ca').value };
+  const why = checkQuestion(q);
+  $('#verdict').innerHTML = why.length ? `<div class="stamp no">DROPPED</div><p>This question never reaches a student:</p><ul class="why">${why.map(w => `<li>${esc(w)}</li>`).join('')}</ul><p class="wf-note">In the real workflow, a lecture needs at least 8 questions that pass, or n8n alerts the teacher by email.</p>`
+    : `<div class="stamp ok">KEPT ✓</div><p>4 different options, one answer from A to D, no “all of the above”. This one goes into the question bank and becomes a card for every student.</p>`;
+}
+$$('.presets button').forEach(b => b.onclick = () => loadPreset(b.dataset.p));
+$('#cq').oninput = verdict; $$('.co').forEach(e => e.oninput = verdict); $('#ca').onchange = verdict;
+loadPreset('good');
+
+/* ---------- 5: sheet ---------- */
+function drawSheet(b) {
+  const s = b?.stats || { lectures: 1, questions: 12, cards: 24, quizzes_sent: 2, quizzes_done: 1, average: 40, boxes: [22, 2, 0, 0] };
+  $('#stats').innerHTML = [[s.lectures, 'lectures turned into study packs'], [s.questions, 'checked questions in the bank'], [s.cards, 'student cards being reviewed'], [s.average === null ? '—' : s.average + '%', `average score · ${s.quizzes_done}/${s.quizzes_sent} quizzes done`]].map(([v, l]) => `<div class="stat"><div class="v">${v}</div><div class="l">${l}</div></div>`).join('');
+  const tot = s.boxes.reduce((a, c) => a + c, 0) || 1, cols = ['var(--pink)', 'var(--yellow)', 'var(--mint)', 'var(--lav)'];
+  $('#boxBar').innerHTML = s.boxes.map((n, i) => `<div style="width:${Math.max(n ? 6 : 0, 100 * n / tot)}%;background:${cols[i]}">${n ? 'Box ' + (i + 1) + ' · ' + n : ''}</div>`).join('');
+  $('#sheetAt').textContent = b ? 'live · updated ' + b.at + ' (Cairo)' : 'snapshot from the test run · 27 Nov 2026';
+}
+
+/* ---------- 6: workflow canvas ---------- */
+const TYPE = { googleDriveTrigger: ['#0F9D58', 'Drive', 'trigger'], manualTrigger: ['#6B6E85', '▶', 'test'], code: ['#FF9922', '{ }', 'code'], if: ['#1FB6A6', 'IF', 'flow'], googleDrive: ['#0F9D58', 'Drive', 'app'], extractFromFile: ['#5B5FEA', 'PDF', 'file'], httpRequest: ['#7B61FF', 'AI', 'gemini'], googleDocs: ['#4285F4', 'Docs', 'app'], googleSheets: ['#0F9D58', 'Sheet', 'app'], gmail: ['#EA4335', 'Mail', 'app'], scheduleTrigger: ['#6B6E85', '⏰', 'trigger'], errorTrigger: ['#E5484D', '⚠', 'trigger'], formTrigger: ['#EA4B71', 'Form', 'trigger'], form: ['#EA4B71', 'Form', 'page'], webhook: ['#6C5CE7', 'Hook', 'trigger'], respondToWebhook: ['#6C5CE7', '↩', 'reply'] };
+const ROLE = { 'Check Questions': 'Drops weak AI questions; needs 8 or more', 'Plan Quizzes': 'Leitner boxes: 5 due cards per student, wrong first', 'Grade': 'Scores answers, moves cards between boxes', 'Load Quiz': 'Checks the link token, builds the form from JSON', 'AI Make Study Pack': 'Gemini 2.5 Flash returns the study pack as JSON', 'Weekly Report': 'Friday email: scores, weakest topics, hardest questions', 'Check PDF': 'PDF only, 3 MB max, 12 packs an hour', 'Build Bank': 'Public stats and questions, never the answers' };
+const WF = { w1: ['1 · Teacher side', 'PDF → study pack and question bank, Friday report, and the error handler for every Mozakra workflow.'], w2: ['2 · Student side', '7:00 quiz emails, the quiz form built for each student, and grading with Leitner boxes.'], w3: ['3 · Website API', 'Three webhooks behind this page: the live bank, grading, and PDF → study pack.'] };
+function drawWF(k) {
+  $$('.tab').forEach(t => t.classList.toggle('on', t.dataset.k === k));
+  const g = GRAPH[k], NW = 170, NH = 64, S = 0.82;
+  const xs = g.n.map(n => n[2]), ys = g.n.map(n => n[3]); const minX = Math.min(...xs), minY = Math.min(...ys);
+  const pos = Object.fromEntries(g.n.map(n => [n[0], { x: (n[2] - minX) * S + 30, y: (n[3] - minY) * S + 40, t: n[1] }]));
+  const W = Math.max(...Object.values(pos).map(p => p.x)) + NW + 40, Hh = Math.max(...Object.values(pos).map(p => p.y)) + NH + 60;
+  const edges = g.e.map(([a, b, i]) => { const p = pos[a], q = pos[b]; if (!p || !q) return ''; const x1 = p.x + NW, y1 = p.y + NH / 2 + (i ? 14 : 0), x2 = q.x, y2 = q.y + NH / 2; const dx = Math.max(40, (x2 - x1) / 2);
+    return `<path d="M${x1} ${y1} C${x1 + dx} ${y1} ${x2 - dx} ${y2} ${x2} ${y2}" fill="none" stroke="${i ? '#FF8FA3' : '#8A88A8'}" stroke-width="2" ${i ? 'stroke-dasharray="5 4"' : ''}/><circle cx="${x2}" cy="${y2}" r="3.5" fill="#8A88A8"/>`; }).join('');
+  const nodes = g.n.map(([name, t]) => { const p = pos[name], [c, ic, kind] = TYPE[t] || ['#888', '•', '']; const trig = /trigger|webhook|formTrigger/i.test(t);
+    return `<g class="node"><title>${esc(name)} · ${esc(t)}${ROLE[name] ? '\n' + esc(ROLE[name]) : ''}</title><rect x="${p.x}" y="${p.y}" width="${NW}" height="${NH}" rx="${trig ? 26 : 12}" fill="#3A3946" stroke="${ROLE[name] ? '#FFD84D' : '#55546A'}" stroke-width="${ROLE[name] ? 2 : 1.2}"/>
+     <rect x="${p.x + 10}" y="${p.y + 14}" width="36" height="36" rx="9" fill="${c}"/><text x="${p.x + 28}" y="${p.y + 37}" font-size="${ic.length > 2 ? 10 : 14}" font-weight="700" fill="#fff" text-anchor="middle">${esc(ic)}</text>
+     <text x="${p.x + 54}" y="${p.y + 30}" font-size="12.5" font-weight="600" fill="#F3F2FA">${esc(name.length > 17 ? name.slice(0, 16) + '…' : name)}</text><text x="${p.x + 54}" y="${p.y + 47}" font-size="10.5" fill="#A9A8C0">${esc(kind)}</text></g>`; }).join('');
+  $('#canvas').innerHTML = `<svg width="${W}" height="${Hh}">${edges}${nodes}</svg>`;
+  $('#wfNote').innerHTML = `<b style="color:#fff">${WF[k][0]}</b> · ${g.n.length} nodes · ${WF[k][1]} <span style="color:var(--yellow)">Yellow outline = the nodes that hold the rules.</span>`;
+}
+$('#wfTabs').innerHTML = Object.entries(WF).map(([k, [t]]) => `<button class="tab" data-k="${k}">${t} · ${GRAPH[k].n.length}</button>`).join('');
+$$('.tab').forEach(t => t.onclick = () => drawWF(t.dataset.k)); drawWF('w1');
+
+/* ---------- boot ---------- */
+simReset(); drawSheet(null); setMode(); newQuiz();
+(async () => {
+  try { const b = await call('mozakra-bank', null, 9000); if (b && b.ok) { LIVE = true; BANK = b; drawSheet(b); } } catch (e) { LIVE = false; }
+  setMode(); if (LIVE) { newQuiz(); toast('● Connected to the real Mozakra workflows in n8n'); }
+})();
+</script>
+</body>
+</html>
