@@ -34,7 +34,7 @@ nav .links a{text-decoration:none;color:var(--muted)} nav .links a:hover{color:#
 .status.demo i{background:var(--yellow)}
 @keyframes pulse{70%{box-shadow:0 0 0 9px rgba(126,240,200,0)}100%{box-shadow:0 0 0 0 rgba(126,240,200,0)}}
 /* hero */
-.hero{padding:70px 0 40px;display:grid;grid-template-columns:1.05fr .95fr;gap:40px;align-items:center}
+.hero{padding:70px 24px 40px;display:grid;grid-template-columns:1.05fr .95fr;gap:40px;align-items:center}
 .kicker{font-size:13px;font-weight:600;letter-spacing:.22em;text-transform:uppercase;color:var(--yellow)}
 .kicker b{color:var(--mint);font-weight:600}
 h1{font-size:clamp(52px,7vw,92px);line-height:.95;color:#FFFDF6;font-weight:700;margin:14px 0 10px;letter-spacing:-1.5px}
@@ -199,7 +199,7 @@ footer a{color:var(--yellow)}
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(120px);background:var(--paper);color:var(--ink);padding:12px 18px;border-radius:14px;font-weight:600;box-shadow:0 14px 30px rgba(0,0,0,.4);transition:.35s;z-index:99;max-width:90vw}
 .toast.show{transform:translateX(-50%) translateY(0)}
 @media (max-width:900px){.hero,.drop-grid,.quiz-grid,.mm,.chk{grid-template-columns:minmax(0,1fr)}.desk{height:440px}.stats,.steps{grid-template-columns:1fr 1fr}nav .links{display:none}.fc-stack{width:250px;height:180px}}
-@media (max-width:520px){.wrap{padding:0 16px}.desk{height:400px}.notebook{inset:10px 6px 40px 0}.page{left:68px;font-size:22px;line-height:28px}.fc-stack{width:220px;height:170px;right:0}.fc p{font-size:15px}.boxes{grid-template-columns:repeat(2,1fr)}.opts4{grid-template-columns:1fr}.stats,.steps{grid-template-columns:minmax(0,1fr)}.sheet{padding:24px 18px 24px 72px}.status span{display:none}}
+@media (max-width:520px){.wrap,.hero{padding-left:16px;padding-right:16px}.desk{height:400px}.notebook{inset:10px 6px 40px 0}.page{left:68px;font-size:22px;line-height:28px}.fc-stack{width:220px;height:170px;right:0}.fc p{font-size:15px}.boxes{grid-template-columns:repeat(2,1fr)}.opts4{grid-template-columns:1fr}.stats,.steps{grid-template-columns:minmax(0,1fr)}.sheet{padding:24px 18px 24px 72px}.status span{display:none}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
