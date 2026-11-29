@@ -562,7 +562,7 @@ $$('.tab').forEach(t => t.onclick = () => drawWF(t.dataset.k)); drawWF('w1');
 /* ---------- boot ---------- */
 simReset(); drawSheet(null); setMode(); newQuiz();
 (async () => {
-  try { const b = await call('mozakra-bank', null, 9000); if (b && b.ok) { LIVE = true; BANK = b; drawSheet(b); } } catch (e) { LIVE = false; }
+  try { const b = await call('mozakra-bank', null, 20000); if (b && b.ok) { LIVE = true; BANK = b; drawSheet(b); } } catch (e) { LIVE = false; }
   setMode(); if (LIVE) { newQuiz(); toast('● Connected to the real Mozakra workflows in n8n'); }
 })();
 </script>
